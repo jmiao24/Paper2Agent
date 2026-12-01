@@ -8,6 +8,7 @@ Include:
 - Tested Python/R/native versions, pinned source, dependencies, data/model prerequisites, and runtime credentials supplied without revealing secrets.
 - Installation/restoration commands runnable from the extracted package, working directory, interpreter/executable configuration, and a direct server launch command. Include any permission-restoration step needed after extraction.
 - Each final MCP tool name, when to use it, required inputs, meaningful parameters/defaults, and output artifacts. Describe composition through explicit artifacts where supported. Do not require a separate examples directory or reference fixtures omitted from the package.
+- Where outputs go: the default output base (`<REPO>_MCP_OUTPUT_DIR`, else the package's `outputs/`) and how to change it per call with `output_dir`.
 - Actual test/runtime outcomes and their limits, including required external services or hardware not exercised.
 
 If documenting client registration, derive the syntax from the tested environment's `fastmcp install <client> --help`. Writing the command does not execute registration.

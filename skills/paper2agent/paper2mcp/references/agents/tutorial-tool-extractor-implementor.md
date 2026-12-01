@@ -54,6 +54,7 @@ Rules:
 - Required inputs have no default; `data_path`/`*_path` for tabular or large inputs; scalars for single records.
 - Docstring is exactly two lines: task, then input → output.
 - Return a JSON-serializable `dict` with `message`, `reference`, and `artifacts: [{"description", "path"}]` (absolute paths, fresh directory per call); add compact summary fields (counts, shapes, resolved settings), never full arrays.
+- When `output_dir` is omitted, every module uses the same default base: the `<REPO>_MCP_OUTPUT_DIR` environment variable when set, otherwise `outputs/` in the package's top-level folder, resolved from `__file__`. Never default to `Path.cwd()` or a module-specific folder: MCP clients start the server from arbitrary working directories, and one package must not scatter results across several roots.
 - Add `seed` only when the bound upstream code is actually seedable.
 
 ## Handoff

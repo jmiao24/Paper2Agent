@@ -52,7 +52,7 @@ Load the extractor reference for extraction, then the verifier reference for tes
 
 Apply the implementer and independent-verifier sections of [tool selection and minimal wrappers](tool-selection-and-wrapping.md). Direct upstream calls take priority over copying package internals or automatic notebook-to-module conversion. Keep required input/metadata checks, but place benchmark recomputation in tests. Cover selected tasks and their necessary internal prerequisites; each tutorial step does not need a separate tool. Code review and changed-input comparisons are required alongside the original tutorial results.
 
-Generate a fresh output directory or collision-resistant identifier inside each tool invocation. A timestamp computed once at import cannot distinguish repeated requests to a persistent MCP server. Preserve the tool's documented return schema and report actual output paths.
+Generate a fresh output directory or collision-resistant identifier inside each tool invocation, under the package-wide default output base (`<REPO>_MCP_OUTPUT_DIR`, else the package's `outputs/`) when the caller gives no `output_dir`; never under the current working directory. A timestamp computed once at import cannot distinguish repeated requests to a persistent MCP server. Preserve the tool's documented return schema and report actual output paths.
 
 ### Replace demonstration labels with user metadata
 

@@ -8,6 +8,7 @@ import os
 from pathlib import Path, PurePosixPath
 import re
 import sys
+import zipfile
 
 PHASES = ("setup", "execution", "extraction", "verification", "complete")
 ROLES = {"environment": 0, "scanner": 0, "executor": 1,
@@ -18,6 +19,10 @@ COMPLETION_FILES = {
     "reports/mcp-project-environment.json", "reports/mcp-clean-environment.json",
     "src/requirements.txt", "USAGE.md",
 }
+# Directories and files that never belong in the delivered ZIP (output-delivery.md).
+PACKAGE_EXCLUDED_DIRS = {".git", ".venv", "venv", "site-packages", "conda-meta", "node_modules",
+                         "__pycache__", ".ipynb_checkpoints", ".pytest_cache", ".mypy_cache", ".ruff_cache"}
+PACKAGE_EXCLUDED_FILES = {"pyvenv.cfg", ".DS_Store"}
 LIMIT = "Validates recorded state and artifact consistency; does not authenticate host identities or establish numerical/scientific correctness."
 
 
@@ -341,6 +346,11 @@ def _complete(root, state, current, excluded_tools, result):
         check_file(root, name, sha)
     for name in ("src/requirements.txt", "USAGE.md"):
         require(bool(resolve(root, name).read_text().strip()), f"Empty required file: {name}")
+    archives = sorted(name for name in files if PurePosixPath(name).parent.as_posix() == "dist"
+                      and name.endswith(".zip"))
+    require(bool(archives), "completion files must pin the delivered dist/<repo>-mcp.zip")
+    for name in archives:
+        check_archive(resolve(root, name), name)
     expected = names(read_json(resolve(root, "reports/expected-mcp-tools.json")), "Expected MCP inventory")
     require(not set(expected) & excluded_tools, "Excluded tools remain in the expected MCP inventory")
     cases = read_json(resolve(root, "reports/mcp-acceptance-cases.json"))
@@ -392,6 +402,21 @@ def _complete(root, state, current, excluded_tools, result):
     require(len(interpreters) == 2, "Project and clean runtime reports reuse the same Python interpreter")
     result["exposed_tools"] = sorted(expected)
     result["completion_files_checked"] = len(files)
+
+
+def check_archive(path, label):
+    """Reject a delivery ZIP that ships environments, caches, or version control."""
+    try:
+        with zipfile.ZipFile(path) as archive:
+            entries = archive.namelist()
+    except zipfile.BadZipFile as exc:
+        raise ValueError(f"{label}: not a valid ZIP ({exc})") from None
+    bad = sorted({entry for entry in entries
+                  if set(PurePosixPath(entry).parts) & PACKAGE_EXCLUDED_DIRS
+                  or PurePosixPath(entry).name in PACKAGE_EXCLUDED_FILES
+                  or entry.endswith(".pyc")})
+    shown = ", ".join(bad[:5]) + (f" (+{len(bad) - 5} more)" if len(bad) > 5 else "")
+    require(not bad, f"{label}: ships environment, cache, or VCS files: {shown}")
 
 
 def _protect_report(root, state_path, state, destination):

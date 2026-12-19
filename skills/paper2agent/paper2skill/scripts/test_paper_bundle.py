@@ -445,6 +445,15 @@ class BundleTests(unittest.TestCase):
         self.assertNotEqual(pdf.number_tokens('14,000'),pdf.number_tokens('14,001'))
         self.assertNotEqual(pdf.number_tokens('-0.02'),pdf.number_tokens('0.02'))
 
+    def test_number_diagnostics_keep_decimals_without_a_leading_zero(self):
+        for original, changed in [('.5', '5'), ('−.42', '+.42'), ('.8%', '8%'), ('.6e-3', '6e-3')]:
+            with self.subTest(original=original):
+                source = pdf.number_tokens(f"Effect = {original}")
+                output = pdf.number_tokens(f"Effect = {changed}")
+                self.assertEqual(pdf.counter_difference(source, output),
+                                 {"missing": {original: 1}, "extra": {changed: 1}})
+        self.assertEqual(pdf.number_tokens('Fig.2 and Eq.3'), pdf.number_tokens('Fig. 2 and Eq. 3'))
+
     def test_invisible_footer_is_recorded_and_not_compared_as_body(self):
         path=self.inputs/'overflow.pdf'
         with pymupdf.open() as doc:

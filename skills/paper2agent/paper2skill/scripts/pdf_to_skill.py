@@ -88,7 +88,11 @@ def number_tokens(text):
     text = plain_markdown(text).replace("*", "").replace("_", "")
     # Commas are thousands separators only in groups of three. Short citation
     # lists such as [2,3] must match a parser's [2, 3], without rounding values.
-    return Counter(re.findall(r"[+−-]?(?:\d{1,3}(?:,\d{3})+(?!\d)|\d+)(?:\.\d+)*(?:[eE][+−-]?\d+)?%?", text))
+    # Preserve a leading decimal point in measurements, but not in labels like Fig.2.
+    return Counter(re.findall(
+        r"[+−-]?(?:(?:\d{1,3}(?:,\d{3})+(?!\d)|\d+)(?:\.\d+)*|(?<!\w)\.\d+)(?:[eE][+−-]?\d+)?%?",
+        text,
+    ))
 
 
 def table_rows(markdown):
